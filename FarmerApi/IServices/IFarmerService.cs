@@ -1,11 +1,16 @@
-using FarmerApi.Entities;
+using FarmerApi.DTOs;
 
 namespace FarmerApi.IServices
 {
     public interface IFarmerService
     {
-        Task<List<Farmer>> GetAllFarmers();
+        // Farmer Registration
+        Task<FarmerResponseDto> RegisterFarmer(FarmerRegisterDto farmer);
 
-        Task<Farmer> AddFarmer(Farmer farmer);
+        // Get All Farmer Details
+        Task<List<FarmerResponseDto>> GetAllFarmers();
+
+        // Get Farmer Details by ID
+        Task<FarmerResponseDto?> GetFarmerById(int id);
     }
-} 
+}
