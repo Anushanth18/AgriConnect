@@ -1,7 +1,9 @@
+using FarmerApi.Data;
+using FarmerApi.DTOs;
 using FarmerApi.Entities;
 using FarmerApi.IServices;
 using Microsoft.EntityFrameworkCore;
-using FarmerApi.Data;
+
 
 namespace FarmerApi.Services
 {
@@ -14,18 +16,62 @@ namespace FarmerApi.Services
             _context = context;
         }
 
-        public async Task<List<Farmer>> GetAllFarmers()
+        // Farmer Registration
+        public async Task<FarmerResponseDto> RegisterFarmer(
+            FarmerRegisterDto farmer)
         {
-            return await _context.Farmers.ToListAsync();
-        }
+            var newFarmer = new Farmer
+            {
+                FullName = farmer.FullName,
+                Email = farmer.Email,
+                Password = BCrypt.Net.BCrypt.HashPassword(farmer.Password),
+                PhoneNumber = farmer.PhoneNumber
+            };
 
-        public async Task<Farmer> AddFarmer(Farmer farmer)
-        {
-            _context.Farmers.Add(farmer);
-
+            _context.Farmers.Add(newFarmer);
             await _context.SaveChangesAsync();
 
-            return farmer;
+            return new FarmerResponseDto
+            {
+                FarmerId = newFarmer.FarmerId,
+                FullName = newFarmer.FullName,
+                Email = newFarmer.Email,
+                PhoneNumber = newFarmer.PhoneNumber
+            };
+        }
+
+        // Get All Farmer Details
+        public async Task<List<FarmerResponseDto>> GetAllFarmers()
+        {
+            return await _context.Farmers
+                .Select(f => new FarmerResponseDto
+                {
+                    FarmerId = f.FarmerId,
+                    FullName = f.FullName,
+                    Email = f.Email,
+                    PhoneNumber = f.PhoneNumber
+                })
+                .ToListAsync();
+        }
+
+        // Get Farmer Details by ID
+        public async Task<FarmerResponseDto?> GetFarmerById(int id)
+        {
+            var farmer = await _context.Farmers
+                .FirstOrDefaultAsync(f => f.FarmerId == id);
+
+            if (farmer == null)
+            {
+                return null;
+            }
+
+            return new FarmerResponseDto
+            {
+                FarmerId = farmer.FarmerId,
+                FullName = farmer.FullName,
+                Email = farmer.Email,
+                PhoneNumber = farmer.PhoneNumber
+            };
         }
     }
 }
