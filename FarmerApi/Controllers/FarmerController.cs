@@ -1,7 +1,7 @@
+
 using Microsoft.AspNetCore.Mvc;
-using FarmerApi.Data;
-using FarmerApi.Entities;
-using Microsoft.EntityFrameworkCore;
+using FarmerApi.DTOs;
+using FarmerApi.IServices;
 
 namespace FarmerApi.Controllers
 {
@@ -9,29 +9,45 @@ namespace FarmerApi.Controllers
     [ApiController]
     public class FarmerController : ControllerBase
     {
-        private readonly FarmerDbContext _context;
+        private readonly IFarmerService _farmerService;
 
-        public FarmerController(FarmerDbContext context)
+        public FarmerController(IFarmerService farmerService)
         {
-            _context = context;
+            _farmerService = farmerService;
+        }
+
+        // POST: api/Farmer/Register
+        [HttpPost("Register")]
+        public async Task<IActionResult> RegisterFarmer(
+            FarmerRegisterDto farmer)
+        {
+            var result = await _farmerService.RegisterFarmer(farmer);
+
+            return Ok(result);
         }
 
         // GET: api/Farmer
         [HttpGet]
         public async Task<IActionResult> GetFarmers()
         {
-            var farmers = await _context.Farmers.ToListAsync();
+            var farmers = await _farmerService.GetAllFarmers();
+
             return Ok(farmers);
         }
 
-        // POST: api/Farmer
-        [HttpPost]
-        public async Task<IActionResult> AddFarmer(Farmer farmer)
+        // GET: api/Farmer/{id}
+        [HttpGet("{id}")]
+        public async Task<IActionResult> GetFarmerById(int id)
         {
-            _context.Farmers.Add(farmer);
-            await _context.SaveChangesAsync();
+            var farmer = await _farmerService.GetFarmerById(id);
+
+            if (farmer == null)
+            {
+                return NotFound("Farmer not found");
+            }
 
             return Ok(farmer);
         }
     }
 }
+
