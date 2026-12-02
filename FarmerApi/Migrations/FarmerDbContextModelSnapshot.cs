@@ -21,6 +21,38 @@ namespace FarmerApi.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("FarmerApi.Entities.Crop", b =>
+                {
+                    b.Property<int>("CropId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("CropId"));
+
+                    b.Property<string>("CropName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("FarmerId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("Price")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("Quantity")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.HasKey("CropId");
+
+                    b.HasIndex("FarmerId");
+
+                    b.ToTable("Crops");
+                });
+
             modelBuilder.Entity("FarmerApi.Entities.Farmer", b =>
                 {
                     b.Property<int>("FarmerId")
@@ -48,6 +80,17 @@ namespace FarmerApi.Migrations
                     b.HasKey("FarmerId");
 
                     b.ToTable("Farmers");
+                });
+
+            modelBuilder.Entity("FarmerApi.Entities.Crop", b =>
+                {
+                    b.HasOne("FarmerApi.Entities.Farmer", "Farmer")
+                        .WithMany()
+                        .HasForeignKey("FarmerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Farmer");
                 });
 #pragma warning restore 612, 618
         }
