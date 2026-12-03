@@ -73,5 +73,35 @@ namespace FarmerApi.Services
                 PhoneNumber = farmer.PhoneNumber
             };
         }
+        //Farmer Dashboard
+        
+        public async Task<FarmerDashboardDto?> GetFarmerDashboard(int farmerId)
+        {
+            var farmer = await _context.Farmers
+                .FirstOrDefaultAsync(f => f.FarmerId == farmerId);
+
+            if (farmer == null)
+            {
+                return null;
+            }
+
+            return new FarmerDashboardDto
+            {
+                FarmerId = farmer.FarmerId,
+                FullName = farmer.FullName,
+
+                TotalCrops = await _context.Crops
+                    .CountAsync(c => c.FarmerId == farmerId),
+
+                TotalRequests = await _context.FarmerRequests
+                    .CountAsync(r => r.FarmerId == farmerId),
+
+                ConfirmedRequests = await _context.FarmerRequests
+                    .CountAsync(r => r.FarmerId == farmerId && r.Status == "Confirmed"),
+
+                PendingRequests = await _context.FarmerRequests
+                    .CountAsync(r => r.FarmerId == farmerId && r.Status == "Pending")
+            };
+        }
     }
 }
