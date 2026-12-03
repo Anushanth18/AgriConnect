@@ -11,7 +11,18 @@ namespace FarmerApi.Data
         }
 
         public DbSet<Farmer> Farmers { get; set; }
-
         public DbSet<Crop> Crops { get; set; }
+        public DbSet<FarmerRequest> FarmerRequests { get; set; }
+
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            base.OnModelCreating(modelBuilder);
+
+            modelBuilder.Entity<FarmerRequest>()
+                .HasOne(fr => fr.Farmer)
+                .WithMany()
+                .HasForeignKey(fr => fr.FarmerId)
+                .OnDelete(DeleteBehavior.NoAction);
+        }
     }
 }

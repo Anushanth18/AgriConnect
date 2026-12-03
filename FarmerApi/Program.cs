@@ -13,6 +13,8 @@ builder.Services.AddDbContext<FarmerDbContext>(options =>
 
 // Register Services
 builder.Services.AddScoped<IFarmerService, FarmerService>();
+builder.Services.AddScoped<ICropService, CropService>();
+builder.Services.AddScoped<IFarmerRequestService, FarmerRequestService>();
 
 builder.Services.AddControllers();
 
