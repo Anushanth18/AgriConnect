@@ -12,5 +12,8 @@ namespace FarmerApi.IServices
 
         // Get Farmer Details by ID
         Task<FarmerResponseDto?> GetFarmerById(int id);
+
+        // Farmer Dashboard
+        Task<FarmerDashboardDto?> GetFarmerDashboard(int farmerId);
     }
 }

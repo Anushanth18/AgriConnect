@@ -48,6 +48,19 @@ namespace FarmerApi.Controllers
 
             return Ok(farmer);
         }
+        
+        //Dashboard
+        [HttpGet("Dashboard/{farmerId}")]
+        public async Task<IActionResult> GetFarmerDashboard(int farmerId)
+        {
+            var result = await _farmerService.GetFarmerDashboard(farmerId);
+
+            if (result == null)
+
+                return NotFound();
+
+            return Ok(result);
+        }
     }
 }
 
