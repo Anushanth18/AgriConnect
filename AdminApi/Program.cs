@@ -14,6 +14,8 @@ builder.Services.AddControllers();
 
 builder.Services.AddScoped<IUserAccountService, UserAccountService>();
 
+builder.Services.AddScoped<IAnalyticsService, AnalyticsService>();
+
 builder.Services.AddDbContext<AdminDbContext>(options =>
     options.UseSqlServer(
         builder.Configuration.GetConnectionString("DefaultConnection")));
