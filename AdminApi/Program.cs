@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using AdminApi.Data;
 using Scalar.AspNetCore;
+using AdminApi.IServices;
+using AdminApi.Services;
 
 
 
@@ -9,6 +11,8 @@ var builder = WebApplication.CreateBuilder(args);
 // Add services to the container.
 
 builder.Services.AddControllers();
+
+builder.Services.AddScoped<IUserAccountService, UserAccountService>();
 
 builder.Services.AddDbContext<AdminDbContext>(options =>
     options.UseSqlServer(
