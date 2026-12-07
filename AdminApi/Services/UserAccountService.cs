@@ -1,3 +1,4 @@
+
 using AdminApi.Data;
 using AdminApi.DTOs;
 using AdminApi.Entities;
@@ -8,10 +9,14 @@ namespace AdminApi.Services
     public class UserAccountService : IUserAccountService
     {
         private readonly AdminDbContext _context;
+        private readonly IActivityService _activityService;
 
-        public UserAccountService(AdminDbContext context)
+        public UserAccountService(
+            AdminDbContext context,
+            IActivityService activityService)
         {
             _context = context;
+            _activityService = activityService;
         }
 
         public List<UserAccount> GetAllUsers()
@@ -37,6 +42,10 @@ namespace AdminApi.Services
             _context.UserAccounts.Add(newUser);
             _context.SaveChanges();
 
+            _activityService.AddActivity(
+                "New user registered: " + newUser.Name,
+                "Create");
+
             return newUser;
         }
 
@@ -54,6 +63,10 @@ namespace AdminApi.Services
 
             _context.SaveChanges();
 
+            _activityService.AddActivity(
+                "User updated: " + existingUser.Name,
+                "Update");
+
             return true;
         }
 
@@ -64,8 +77,14 @@ namespace AdminApi.Services
             if (user == null)
                 return false;
 
+            string userName = user.Name;
+
             _context.UserAccounts.Remove(user);
             _context.SaveChanges();
+
+            _activityService.AddActivity(
+                "User deleted: " + userName,
+                "Delete");
 
             return true;
         }

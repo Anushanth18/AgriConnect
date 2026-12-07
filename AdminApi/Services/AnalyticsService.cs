@@ -22,7 +22,11 @@ namespace AdminApi.Services
                 TotalOfficers = 0,
                 TotalUserAccounts = _context.UserAccounts.Count(),
                 ActiveUsers = _context.UserAccounts.Count(u => u.Status == "Active"),
-                InactiveUsers = _context.UserAccounts.Count(u => u.Status == "Inactive")
+                InactiveUsers = _context.UserAccounts.Count(u => u.Status == "Inactive"),
+                RecentUsers = _context.UserAccounts
+                    .OrderByDescending(u => u.UserAccountId)
+                    .Take(5)
+                    .ToList()
             };
         }
     }
