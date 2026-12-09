@@ -26,5 +26,8 @@ namespace AgriSupplierApi.Entities
         public string Status { get; set; } = "Pending";
 
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+        public int AvailableStock { get; set; }
+        public DateTime? EstimatedDeliveryDate { get; set; }
     }
 }

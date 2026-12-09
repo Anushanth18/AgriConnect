@@ -17,5 +17,10 @@ namespace AgriSupplierApi.DTOs.Quotation
         public decimal UnitPrice { get; set; }
 
         public string Message { get; set; } = string.Empty;
+
+        [Range(0, int.MaxValue)]
+        public int AvailableStock { get; set; }
+
+        public DateTime? EstimatedDeliveryDate { get; set; }
     }
 }
