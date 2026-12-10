@@ -27,7 +27,9 @@ namespace AgriSupplierApi.Services
                 UnitPrice = dto.UnitPrice,
                 TotalPrice = dto.Quantity * dto.UnitPrice,
                 Message = dto.Message,
-                Status = "Pending"
+                Status = "Pending",
+                AvailableStock = dto.AvailableStock,
+                EstimatedDeliveryDate = dto.EstimatedDeliveryDate
             };
 
             _context.Quotations.Add(quotation);
@@ -52,7 +54,34 @@ namespace AgriSupplierApi.Services
                     TotalPrice = q.TotalPrice,
                     Message = q.Message,
                     Status = q.Status,
-                    CreatedAt = q.CreatedAt
+                    CreatedAt = q.CreatedAt,
+                    AvailableStock = q.AvailableStock,
+                    EstimatedDeliveryDate = q.EstimatedDeliveryDate,
+                    SupplierId = _context.Suppliers.Where(s => s.UserId == q.UserId).Select(s => s.SupplierId).FirstOrDefault(),
+                    SupplierUserId = q.UserId
+                })
+                .ToListAsync();
+        }
+
+        public async Task<List<QuotationResponseDto>> GetQuotationsByRequest(int requestId)
+        {
+            return await _context.Quotations
+                .Where(q => q.RequestId == requestId)
+                .Select(q => new QuotationResponseDto
+                {
+                    QuotationId = q.QuotationId,
+                    RequestId = q.RequestId,
+                    ProductName = q.ProductName,
+                    Quantity = q.Quantity,
+                    UnitPrice = q.UnitPrice,
+                    TotalPrice = q.TotalPrice,
+                    Message = q.Message,
+                    Status = q.Status,
+                    CreatedAt = q.CreatedAt,
+                    AvailableStock = q.AvailableStock,
+                    EstimatedDeliveryDate = q.EstimatedDeliveryDate,
+                    SupplierId = _context.Suppliers.Where(s => s.UserId == q.UserId).Select(s => s.SupplierId).FirstOrDefault(),
+                    SupplierUserId = q.UserId
                 })
                 .ToListAsync();
         }
@@ -67,7 +96,20 @@ namespace AgriSupplierApi.Services
             return quotation == null ? null : MapToDto(quotation);
         }
 
-        private static QuotationResponseDto MapToDto(Quotation q)
+        public async Task<QuotationResponseDto?> UpdateQuotationStatus(int id, string status)
+        {
+            var quotation = await _context.Quotations.FindAsync(id);
+            if (quotation == null)
+                return null;
+            if (!new[] { "Pending", "Approved", "Rejected", "UnderReview" }.Contains(status))
+                throw new ArgumentException("Invalid quotation status.");
+
+            quotation.Status = status;
+            await _context.SaveChangesAsync();
+            return MapToDto(quotation);
+        }
+
+        private QuotationResponseDto MapToDto(Quotation q)
         {
             return new QuotationResponseDto
             {
@@ -79,7 +121,11 @@ namespace AgriSupplierApi.Services
                 TotalPrice = q.TotalPrice,
                 Message = q.Message,
                 Status = q.Status,
-                CreatedAt = q.CreatedAt
+                CreatedAt = q.CreatedAt,
+                AvailableStock = q.AvailableStock,
+                EstimatedDeliveryDate = q.EstimatedDeliveryDate,
+                SupplierId = _context.Suppliers.Where(s => s.UserId == q.UserId).Select(s => s.SupplierId).FirstOrDefault(),
+                SupplierUserId = q.UserId
             };
         }
     }
