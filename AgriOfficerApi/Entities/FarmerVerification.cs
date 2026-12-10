@@ -2,6 +2,8 @@ namespace AgriOfficerApi.Entities;
 
 public class FarmerVerification
 {
+    public Guid? RegistrationKey { get; set; }
+
     public int Id { get; set; }
 
     public int FarmerId { get; set; }
