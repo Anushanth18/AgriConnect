@@ -1,27 +1,48 @@
-using System.Net.Http.Json;
+using AgriSupplierApi.Data;
 using AgriSupplierApi.DTOs.Delivery;
+using AgriSupplierApi.Entities;
 using AgriSupplierApi.IServices;
+using Microsoft.EntityFrameworkCore;
 
 namespace AgriSupplierApi.Services
 {
     public class DeliveryService : IDeliveryService
     {
-        private readonly HttpClient _httpClient;
+        private readonly AppDbContext _context;
 
-        public DeliveryService(HttpClient httpClient)
+        public DeliveryService(AppDbContext context)
         {
-            _httpClient = httpClient;
+            _context = context;
         }
 
-        public async Task<bool> UpdateDeliveryStatus(
-            int deliveryId,
-            DeliveryStatusUpdateDto dto)
+        public async Task<bool> UpdateDeliveryStatus(int deliveryId, DeliveryStatusUpdateDto dto)
         {
-            var response = await _httpClient.PutAsJsonAsync(
-                $"api/Deliveries/{deliveryId}/status",
-                dto);
+            var delivery = await _context.Deliveries.FindAsync(deliveryId);
+            if (delivery == null)
+            {
+                delivery = new DeliveryRecord
+                {
+                    OrderId = deliveryId,
+                    Status = dto.Status,
+                    UpdatedAt = DateTime.UtcNow
+                };
+                _context.Deliveries.Add(delivery);
+            }
+            else
+            {
+                delivery.Status = dto.Status;
+                delivery.UpdatedAt = DateTime.UtcNow;
+            }
 
-            return response.IsSuccessStatusCode;
+            await _context.SaveChangesAsync();
+            return true;
+        }
+
+        public async Task<List<DeliveryRecord>> GetDeliveries()
+        {
+            return await _context.Deliveries
+                .OrderByDescending(d => d.UpdatedAt)
+                .ToListAsync();
         }
     }
 }

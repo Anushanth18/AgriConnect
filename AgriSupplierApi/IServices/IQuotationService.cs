@@ -12,5 +12,8 @@ namespace AgriSupplierApi.IServices
 
         Task<QuotationResponseDto?> GetQuotationById(
             int id, string userId);
+
+        Task<List<QuotationResponseDto>> GetQuotationsByRequest(int requestId);
+        Task<QuotationResponseDto?> UpdateQuotationStatus(int id, string status);
     }
 }
