@@ -1,14 +1,22 @@
 using AgriSupplierApi.DTOs.Delivery;
-using AgriSupplierApi.Entities;
 
 namespace AgriSupplierApi.IServices
 {
     public interface IDeliveryService
     {
-        Task<List<DeliveryRecord>> GetDeliveries();
+        // Get confirmed orders assigned to the supplier
+        Task<List<DeliveryResponseDto>> GetMyDeliveries(
+            string userId);
 
-        Task<bool> UpdateDeliveryStatus(
-            int deliveryId,
-            DeliveryStatusUpdateDto dto);
+        // Get a specific delivery assigned to the supplier
+        Task<DeliveryResponseDto?> GetDeliveryById(
+            int id,
+            string userId);
+
+        // Update the delivery status
+        Task<DeliveryResponseDto?> UpdateDeliveryStatus(
+            int id,
+            string status,
+            string userId);
     }
 }
