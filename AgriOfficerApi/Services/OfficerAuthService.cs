@@ -59,6 +59,7 @@ public class OfficerAuthService : IOfficerAuthService
         {
             new Claim(JwtRegisteredClaimNames.Sub, officer.Id.ToString()),
             new Claim(JwtRegisteredClaimNames.Email, officer.Email),
+            new Claim(ClaimTypes.Role, "Officer"),
             new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
         };
         var signingKey = new SymmetricSecurityKey(

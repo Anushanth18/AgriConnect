@@ -10,9 +10,51 @@ public class OfficerService : IOfficerService
 {
     private readonly OfficerDbContext _context;
 
-    public OfficerService(OfficerDbContext context)
+    private readonly IConfiguration _configuration;
+
+    public OfficerService(OfficerDbContext context, IConfiguration configuration)
     {
         _context = context;
+        _configuration = configuration;
+    }
+
+    public sealed class PendingFarmer
+    {
+        public int FarmerId { get; set; }
+        public Guid VerificationKey { get; set; }
+        public string FullName { get; set; } = "";
+        public string Email { get; set; } = "";
+        public string Address { get; set; } = "";
+    }
+
+    private async Task SyncRegistrations()
+    {
+        var connection = _configuration.GetConnectionString("FarmerVerificationConnection")
+            ?? throw new InvalidOperationException("Farmer verification connection is missing.");
+        var options = new DbContextOptionsBuilder<DbContext>().UseSqlServer(connection).Options;
+        await using var farmerDb = new DbContext(options);
+        var farmers = await farmerDb.Database.SqlQueryRaw<PendingFarmer>(
+            "SELECT FarmerId, VerificationKey, FullName, Email, Address FROM dbo.Farmers WHERE VerificationKey IS NOT NULL").ToListAsync();
+        foreach (var farmer in farmers)
+        {
+            if (await _context.FarmerVerifications.AnyAsync(v => v.RegistrationKey == farmer.VerificationKey))
+                continue;
+            var verification = new FarmerVerification
+            {
+                RegistrationKey = farmer.VerificationKey,
+                FarmerId = farmer.FarmerId,
+                FarmerName = farmer.FullName,
+                Email = farmer.Email,
+                Address = farmer.Address ?? "",
+                Status = VerificationStatuses.Pending
+            };
+            _context.FarmerVerifications.Add(verification);
+            try { await _context.SaveChangesAsync(); }
+            catch (DbUpdateException ex) when (ex.InnerException is Microsoft.Data.SqlClient.SqlException sql && sql.Number is 2601 or 2627)
+            {
+                _context.Entry(verification).State = EntityState.Detached;
+            }
+        }
     }
 
     // Farmer verification
@@ -37,6 +79,7 @@ public class OfficerService : IOfficerService
 
     public async Task<List<FarmerVerification>> GetVerifications()
     {
+        await SyncRegistrations();
         return await _context.FarmerVerifications
             .OrderByDescending(v => v.SubmittedAt)
             .ToListAsync();
@@ -61,6 +104,9 @@ public class OfficerService : IOfficerService
             newStatus != VerificationStatuses.Rejected)
             throw new ArgumentException(
                 "Status must be Approved or Rejected.");
+
+        if (verification.Status == newStatus)
+            return true;
 
         if (verification.Status != VerificationStatuses.Pending)
             throw new InvalidOperationException(
@@ -178,6 +224,7 @@ public class OfficerService : IOfficerService
     // Officer dashboard
     public async Task<object> GetDashboard()
     {
+        await SyncRegistrations();
         var totalFarmers = await _context.FarmerVerifications.CountAsync();
 
         var pending = await _context.FarmerVerifications
