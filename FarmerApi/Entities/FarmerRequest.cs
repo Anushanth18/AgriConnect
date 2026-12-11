@@ -21,5 +21,11 @@ namespace FarmerApi.Entities
         public DateTime RequestDate { get; set; } = DateTime.UtcNow;
 
         public string Status { get; set; } = "Pending";
+
+        public string ItemName { get; set; } = string.Empty;
+        public string DeliveryLocation { get; set; } = string.Empty;
+        public DateTime? PreferredDeliveryDate { get; set; }
+        public int? SelectedSupplierId { get; set; }
+        public int? SelectedQuotationId { get; set; }
     }
-} 
+}

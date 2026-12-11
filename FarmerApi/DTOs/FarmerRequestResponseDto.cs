@@ -10,5 +10,10 @@ namespace FarmerApi.DTOs
         public decimal RequestedQuantity { get; set; }
         public DateTime RequestDate { get; set; }
         public string Status { get; set; } = string.Empty;
+        public string ItemName { get; set; } = string.Empty;
+        public string DeliveryLocation { get; set; } = string.Empty;
+        public DateTime? PreferredDeliveryDate { get; set; }
+        public int? SelectedSupplierId { get; set; }
+        public int? SelectedQuotationId { get; set; }
     }
-} 
+}

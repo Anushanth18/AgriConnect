@@ -72,5 +72,41 @@ namespace FarmerApi.Services
                 FarmerId = crop.FarmerId
             };
         }
+
+        public async Task<CropResponseDto?> UpdateCrop(int id, CropUpdateDto updateDto)
+        {
+            var crop = await _context.Crops
+                .FirstOrDefaultAsync(c => c.CropId == id);
+
+            if (crop == null)
+                return null;
+
+            crop.Quantity = updateDto.Quantity;
+            crop.Price = updateDto.Price;
+
+            await _context.SaveChangesAsync();
+
+            return new CropResponseDto
+            {
+                CropId = crop.CropId,
+                CropName = crop.CropName,
+                Description = crop.Description,
+                Quantity = crop.Quantity,
+                Price = crop.Price,
+                FarmerId = crop.FarmerId
+            };
+        }
+
+        public async Task<bool> DeleteCrop(int id)
+        {
+            var crop = await _context.Crops.FindAsync(id);
+
+            if (crop == null)
+                return false;
+
+            _context.Crops.Remove(crop);
+            await _context.SaveChangesAsync();
+            return true;
+        }
     }
 }
