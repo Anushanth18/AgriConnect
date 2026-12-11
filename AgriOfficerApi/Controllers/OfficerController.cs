@@ -1,7 +1,13 @@
+using AgriOfficerApi.Data;
 using AgriOfficerApi.DTOs;
+using AgriOfficerApi.Entities;
 using AgriOfficerApi.IServices;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using System.Net.Http.Json;
+using System.Text;
+using System.Text.Json;
 
 namespace AgriOfficerApi.Controllers;
 
@@ -11,11 +17,24 @@ namespace AgriOfficerApi.Controllers;
 public class OfficerController : ControllerBase
 {
     private readonly IOfficerService _service;
+    private readonly OfficerDbContext _context;
+    private readonly IHttpClientFactory _httpClientFactory;
+    private readonly IConfiguration _configuration;
 
-    public OfficerController(IOfficerService service)
+    public OfficerController(
+        IOfficerService service,
+        OfficerDbContext context,
+        IHttpClientFactory httpClientFactory,
+        IConfiguration configuration)
     {
         _service = service;
+        _context = context;
+        _httpClientFactory = httpClientFactory;
+        _configuration = configuration;
     }
+
+    private string FarmerApiBaseUrl => _configuration["FarmerApi:BaseUrl"] ?? "http://localhost:5183/";
+    private string SupplierApiBaseUrl => _configuration["SupplierApi:BaseUrl"] ?? "http://localhost:5093/";
 
     // FARMER VERIFICATION
 
@@ -149,5 +168,95 @@ public class OfficerController : ControllerBase
     public async Task<IActionResult> GetDashboard()
     {
         return Ok(await _service.GetDashboard());
+    }
+
+    // SUPPLY REQUESTS AND QUOTATIONS
+
+    [HttpPut("supply-request/{id}/review")]
+    public async Task<IActionResult> ReviewSupplyRequest(int id, SupplyWorkflowReviewDto dto)
+    {
+        if (!new[] { "Approved", "Rejected", "UnderReview" }.Contains(dto.Status))
+            return BadRequest("Status must be Approved, Rejected or UnderReview.");
+
+        var review = new SupplyWorkflowReview
+        {
+            ReviewType = "SupplyRequest",
+            ReferenceId = id,
+            FarmerId = dto.FarmerId,
+            QuotationId = dto.QuotationId,
+            Status = dto.Status,
+            OfficerName = dto.OfficerName,
+            Comments = dto.Comments
+        };
+
+        // Also update the FarmerRequest status in FarmerApi so it leaves the pending list
+        try
+        {
+            var client = _httpClientFactory.CreateClient();
+            client.BaseAddress = new Uri(FarmerApiBaseUrl.TrimEnd('/') + "/");
+            var payload = JsonSerializer.Serialize(dto.Status);
+            var content = new StringContent(payload, Encoding.UTF8, "application/json");
+            var resp = await client.PutAsync($"api/FarmerRequest/{id}/status", content);
+            if (!resp.IsSuccessStatusCode)
+            {
+                return StatusCode(502, "Farmer API rejected the review: " + await resp.Content.ReadAsStringAsync());
+            }
+        }
+        catch
+        {
+            return StatusCode(503, "Target API unavailable. Retry the review.");
+        }
+
+        _context.SupplyWorkflowReviews.Add(review);
+        await _context.SaveChangesAsync();
+        return Ok(review);
+    }
+
+    [HttpPut("quotation/{id}/review")]
+    public async Task<IActionResult> ReviewQuotation(int id, SupplyWorkflowReviewDto dto)
+    {
+        if (!new[] { "Approved", "Rejected", "UnderReview" }.Contains(dto.Status))
+            return BadRequest("Status must be Approved, Rejected or UnderReview.");
+
+        var review = new SupplyWorkflowReview
+        {
+            ReviewType = "Quotation",
+            ReferenceId = id,
+            QuotationId = id,
+            FarmerId = dto.FarmerId,
+            Status = dto.Status,
+            OfficerName = dto.OfficerName,
+            Comments = dto.Comments
+        };
+
+        // Also update the Quotation status in SupplierApi so it leaves the pending list
+        try
+        {
+            var client = _httpClientFactory.CreateClient();
+            client.BaseAddress = new Uri(SupplierApiBaseUrl.TrimEnd('/') + "/");
+            var payload = JsonSerializer.Serialize(dto.Status);
+            var content = new StringContent(payload, Encoding.UTF8, "application/json");
+            var resp = await client.PutAsync($"api/Quotations/{id}/status", content);
+            if (!resp.IsSuccessStatusCode)
+            {
+                return StatusCode(502, "Supplier API rejected the review: " + await resp.Content.ReadAsStringAsync());
+            }
+        }
+        catch
+        {
+            return StatusCode(503, "Target API unavailable. Retry the review.");
+        }
+
+        _context.SupplyWorkflowReviews.Add(review);
+        await _context.SaveChangesAsync();
+        return Ok(review);
+    }
+
+    [HttpGet("supply-workflow-reviews")]
+    public async Task<IActionResult> GetSupplyWorkflowReviews()
+    {
+        return Ok(await _context.SupplyWorkflowReviews
+            .OrderByDescending(r => r.ReviewedAt)
+            .ToListAsync());
     }
 }
