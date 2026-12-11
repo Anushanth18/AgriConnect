@@ -2,6 +2,7 @@ namespace AgriSupplierApi.DTOs.Quotation
 {
     public class QuotationResponseDto
     {
+        public int SupplierId { get; set; }
         public int QuotationId { get; set; }
 
         public int RequestId { get; set; }
@@ -19,5 +20,11 @@ namespace AgriSupplierApi.DTOs.Quotation
         public string Status { get; set; } = string.Empty;
 
         public DateTime CreatedAt { get; set; }
+
+        public int AvailableStock { get; set; }
+
+        public DateTime? EstimatedDeliveryDate { get; set; }
+
+        public string SupplierUserId { get; set; } = string.Empty;
     }
 }

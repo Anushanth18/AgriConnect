@@ -13,5 +13,7 @@ namespace AgriSupplierApi.DTOs.SupplierRequest
         public string FarmerName { get; set; } = string.Empty;
 
         public DateTime RequestedAt { get; set; }
+
+        public string Status { get; set; } = string.Empty;
     }
 }
