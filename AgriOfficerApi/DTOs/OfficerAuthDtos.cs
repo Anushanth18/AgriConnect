@@ -21,3 +21,15 @@ public class OfficerTokenDto
 
     public DateTime ExpiresAtUtc { get; set; }
 }
+
+public class OfficerRegisterDto
+{
+    [Required]
+    [EmailAddress]
+    [MaxLength(450)]
+    public string Email { get; set; } = "";
+
+    [Required]
+    [MinLength(8)]
+    public string Password { get; set; } = "";
+}
