@@ -40,15 +40,40 @@ namespace FarmerApi.Controllers
             return Ok(result);
         }
         
+        [HttpPut("Confirm/{id}/supplier")]
+        public async Task<IActionResult> ConfirmSupplier(int id, ConfirmSupplyRequestDto confirmation)
+        {
+            try
+            {
+                var result = await _service.ConfirmSupplier(id, confirmation);
+                return result == null ? NotFound() : Ok(result);
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(ex.Message);
+            }
+        }
+
         [HttpPut("Confirm/{id}")]
         public async Task<IActionResult> ConfirmRequest(int id)
         {
-            var result = await _service.ConfirmRequest(id);
+            return BadRequest("Select an approved supplier quotation instead.");
+        }
 
-            if (result == null)
-                return NotFound();
-
-            return Ok(result);
+        [HttpPut("{id}/status")]
+        public async Task<IActionResult> UpdateRequestStatus(int id, [FromBody] string status)
+        {
+            try
+            {
+                var result = await _service.UpdateRequestStatus(id, status);
+                if (!result)
+                    return NotFound($"Request with ID {id} not found.");
+                return Ok(new { RequestId = id, Status = status });
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(ex.Message);
+            }
         }
     }
-} 
+}

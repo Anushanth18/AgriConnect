@@ -7,5 +7,7 @@ namespace FarmerApi.IServices
         Task<CropResponseDto> CreateCrop(CropCreateDto crop);
         Task<List<CropResponseDto>> GetAllCrops();
         Task<CropResponseDto?> GetCropById(int id);
+        Task<CropResponseDto?> UpdateCrop(int id, CropUpdateDto updateDto);
+        Task<bool> DeleteCrop(int id);
     }
 }

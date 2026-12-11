@@ -42,9 +42,11 @@ namespace FarmerApi.Migrations
                         .HasColumnType("int");
 
                     b.Property<decimal>("Price")
+                        .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
                     b.Property<decimal>("Quantity")
+                        .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
                     b.HasKey("CropId");
@@ -62,6 +64,10 @@ namespace FarmerApi.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("FarmerId"));
 
+                    b.Property<string>("Address")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("Email")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -77,6 +83,9 @@ namespace FarmerApi.Migrations
                     b.Property<string>("PhoneNumber")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid?>("VerificationKey")
+                        .HasColumnType("uniqueidentifier");
 
                     b.HasKey("FarmerId");
 
@@ -94,13 +103,25 @@ namespace FarmerApi.Migrations
                     b.Property<int>("CropId")
                         .HasColumnType("int");
 
+                    b.Property<string>("DeliveryLocation")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<int>("FarmerId")
                         .HasColumnType("int");
+
+                    b.Property<string>("ItemName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("PreferredDeliveryDate")
+                        .HasColumnType("datetime2");
 
                     b.Property<DateTime>("RequestDate")
                         .HasColumnType("datetime2");
 
                     b.Property<decimal>("RequestedQuantity")
+                        .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
                     b.Property<string>("RequesterContact")
@@ -110,6 +131,12 @@ namespace FarmerApi.Migrations
                     b.Property<string>("RequesterName")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("SelectedQuotationId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("SelectedSupplierId")
+                        .HasColumnType("int");
 
                     b.Property<string>("Status")
                         .IsRequired()

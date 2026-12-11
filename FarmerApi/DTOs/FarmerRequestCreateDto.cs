@@ -7,5 +7,8 @@ namespace FarmerApi.DTOs
         public string RequesterName { get; set; } = string.Empty;
         public string RequesterContact { get; set; } = string.Empty;
         public decimal RequestedQuantity { get; set; }
+        public string ItemName { get; set; } = string.Empty;
+        public string DeliveryLocation { get; set; } = string.Empty;
+        public DateTime? PreferredDeliveryDate { get; set; }
     }
-} 
+}

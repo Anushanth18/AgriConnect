@@ -13,6 +13,9 @@ namespace FarmerApi.IServices
         // Get Farmer Details by ID
         Task<FarmerResponseDto?> GetFarmerById(int id);
 
+        // Update Farmer Profile (Address and Phone Number)
+        Task<FarmerResponseDto?> UpdateFarmerProfile(int id, FarmerUpdateDto updateDto);
+
         // Farmer Dashboard
         Task<FarmerDashboardDto?> GetFarmerDashboard(int farmerId);
     }

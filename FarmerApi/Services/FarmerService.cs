@@ -22,6 +22,7 @@ namespace FarmerApi.Services
         {
             var newFarmer = new Farmer
             {
+                VerificationKey = Guid.NewGuid(),
                 FullName = farmer.FullName,
                 Email = farmer.Email,
                 Password = BCrypt.Net.BCrypt.HashPassword(farmer.Password),
@@ -49,7 +50,8 @@ namespace FarmerApi.Services
                     FarmerId = f.FarmerId,
                     FullName = f.FullName,
                     Email = f.Email,
-                    PhoneNumber = f.PhoneNumber
+                    PhoneNumber = f.PhoneNumber,
+                    Address = f.Address
                 })
                 .ToListAsync();
         }
@@ -70,7 +72,33 @@ namespace FarmerApi.Services
                 FarmerId = farmer.FarmerId,
                 FullName = farmer.FullName,
                 Email = farmer.Email,
-                PhoneNumber = farmer.PhoneNumber
+                PhoneNumber = farmer.PhoneNumber,
+                Address = farmer.Address
+            };
+        }
+        // Update Farmer Profile (Address and Phone Number)
+        public async Task<FarmerResponseDto?> UpdateFarmerProfile(int id, FarmerUpdateDto updateDto)
+        {
+            var farmer = await _context.Farmers
+                .FirstOrDefaultAsync(f => f.FarmerId == id);
+
+            if (farmer == null)
+            {
+                return null;
+            }
+
+            farmer.PhoneNumber = updateDto.PhoneNumber;
+            farmer.Address = updateDto.Address;
+
+            await _context.SaveChangesAsync();
+
+            return new FarmerResponseDto
+            {
+                FarmerId = farmer.FarmerId,
+                FullName = farmer.FullName,
+                Email = farmer.Email,
+                PhoneNumber = farmer.PhoneNumber,
+                Address = farmer.Address
             };
         }
         //Farmer Dashboard
