@@ -16,6 +16,8 @@ namespace AgriSupplierApi.Data
 
         public DbSet<Quotation> Quotations { get; set; }
 
+        public DbSet<DeliveryRecord> Deliveries { get; set; }
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
