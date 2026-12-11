@@ -18,6 +18,21 @@ namespace FarmerApi.Data
         {
             base.OnModelCreating(modelBuilder);
 
+            // Crop decimal precision
+            modelBuilder.Entity<Crop>()
+                .Property(c => c.Price)
+                .HasPrecision(18, 2);
+
+            modelBuilder.Entity<Crop>()
+                .Property(c => c.Quantity)
+                .HasPrecision(18, 2);
+
+            // FarmerRequest decimal precision
+            modelBuilder.Entity<FarmerRequest>()
+                .Property(fr => fr.RequestedQuantity)
+                .HasPrecision(18, 2);
+
+            // Farmer relationship
             modelBuilder.Entity<FarmerRequest>()
                 .HasOne(fr => fr.Farmer)
                 .WithMany()

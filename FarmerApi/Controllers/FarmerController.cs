@@ -21,9 +21,10 @@ namespace FarmerApi.Controllers
         public async Task<IActionResult> RegisterFarmer(
             FarmerRegisterDto farmer)
         {
-            var result = await _farmerService.RegisterFarmer(farmer);
-
-            return Ok(result);
+            // Use the same registration logic for both public routes.
+            return await new AuthController(
+                HttpContext.RequestServices.GetRequiredService<FarmerApi.Data.FarmerDbContext>(),
+                HttpContext.RequestServices.GetRequiredService<IConfiguration>()).Register(farmer);
         }
 
         // GET: api/Farmer
@@ -50,14 +51,29 @@ namespace FarmerApi.Controllers
         }
         
         //Dashboard
+        [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Farmer")]
         [HttpGet("Dashboard/{farmerId}")]
         public async Task<IActionResult> GetFarmerDashboard(int farmerId)
         {
+            if (User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value != farmerId.ToString())
+                return Forbid();
             var result = await _farmerService.GetFarmerDashboard(farmerId);
 
             if (result == null)
 
                 return NotFound();
+
+            return Ok(result);
+        }
+
+        // PUT: api/Farmer/{id}/profile - Update farmer address and phone number
+        [HttpPut("{id}/profile")]
+        public async Task<IActionResult> UpdateFarmerProfile(int id, FarmerUpdateDto updateDto)
+        {
+            var result = await _farmerService.UpdateFarmerProfile(id, updateDto);
+
+            if (result == null)
+                return NotFound("Farmer not found");
 
             return Ok(result);
         }

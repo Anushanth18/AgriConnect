@@ -10,6 +10,7 @@ namespace AdminApi.DTOs
         public int TotalUserAccounts { get; set; }
         public int ActiveUsers { get; set; }
         public int InactiveUsers { get; set; }
+        public int TotalTransactions { get; set; }
 
         public List<UserAccount> RecentUsers { get; set; } = new List<UserAccount>();
     }
