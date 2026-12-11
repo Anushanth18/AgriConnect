@@ -39,5 +39,29 @@ namespace FarmerApi.Controllers
 
             return Ok(crop);
         }
+
+        // PUT: api/Crop/{id} - Update crop quantity and price
+        [HttpPut("{id}")]
+        public async Task<IActionResult> UpdateCrop(int id, CropUpdateDto updateDto)
+        {
+            var result = await _cropService.UpdateCrop(id, updateDto);
+
+            if (result == null)
+                return NotFound("Crop not found");
+
+            return Ok(result);
+        }
+
+        // DELETE: api/Crop/{id} - Delete an existing crop
+        [HttpDelete("{id}")]
+        public async Task<IActionResult> DeleteCrop(int id)
+        {
+            var deleted = await _cropService.DeleteCrop(id);
+
+            if (!deleted)
+                return NotFound("Crop not found");
+
+            return NoContent();
+        }
     }
 }

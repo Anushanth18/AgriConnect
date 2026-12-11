@@ -3,6 +3,7 @@ using AdminApi.Data;
 using AdminApi.DTOs;
 using AdminApi.Entities;
 using AdminApi.IServices;
+using Microsoft.EntityFrameworkCore;
 
 namespace AdminApi.Services
 {
@@ -11,9 +12,7 @@ namespace AdminApi.Services
         private readonly AdminDbContext _context;
         private readonly IActivityService _activityService;
 
-        public UserAccountService(
-            AdminDbContext context,
-            IActivityService activityService)
+        public UserAccountService(AdminDbContext context, IActivityService activityService)
         {
             _context = context;
             _activityService = activityService;
@@ -21,11 +20,58 @@ namespace AdminApi.Services
 
         public List<UserAccount> GetAllUsers()
         {
-            return _context.UserAccounts.ToList();
+            SyncAllRegisteredAccounts();
+            return _context.UserAccounts
+                .OrderByDescending(u => u.UserAccountId)
+                .ToList();
+        }
+
+        private void SyncAllRegisteredAccounts()
+        {
+            try
+            {
+                _context.Database.OpenConnection();
+                using var command = _context.Database.GetDbConnection().CreateCommand();
+                command.CommandText = @"
+INSERT INTO dbo.UserAccounts (Name, Email, Role, Status)
+SELECT source.Name, source.Email, source.Role, 'Active'
+FROM (
+    SELECT FullName AS Name, Email, 'Farmer' AS Role
+    FROM AgriFarmerDB.dbo.Farmers
+
+    UNION ALL
+
+    SELECT BusinessName AS Name, Email, 'Agri Supplier' AS Role
+    FROM AgriSupplierDB.dbo.Suppliers
+
+    UNION ALL
+
+    SELECT Email AS Name, Email, 'Agri Officer' AS Role
+    FROM AgriOfficerDB.dbo.OfficerAccounts
+
+    UNION ALL
+
+    SELECT Name, Email, 'Administrator' AS Role
+    FROM AgriAdminDB.dbo.Admins
+) AS source
+WHERE NULLIF(LTRIM(RTRIM(source.Email)), '') IS NOT NULL
+  AND NOT EXISTS (
+      SELECT 1
+      FROM dbo.UserAccounts existing
+      WHERE LOWER(existing.Email) = LOWER(source.Email)
+        AND LOWER(existing.Role) = LOWER(source.Role)
+  );";
+                command.ExecuteNonQuery();
+            }
+            finally
+            {
+                _context.Database.CloseConnection();
+            }
         }
 
         public UserAccount? GetUserById(int id)
         {
+            SyncAllRegisteredAccounts();
             return _context.UserAccounts.Find(id);
         }
 
@@ -42,10 +88,7 @@ namespace AdminApi.Services
             _context.UserAccounts.Add(newUser);
             _context.SaveChanges();
 
-            _activityService.AddActivity(
-                "New user registered: " + newUser.Name,
-                "Create");
-
+            _activityService.AddActivity("New user registered: " + newUser.Name, "Create");
             return newUser;
         }
 
@@ -63,10 +106,7 @@ namespace AdminApi.Services
 
             _context.SaveChanges();
 
-            _activityService.AddActivity(
-                "User updated: " + existingUser.Name,
-                "Update");
-
+            _activityService.AddActivity("User updated: " + existingUser.Name, "Update");
             return true;
         }
 
@@ -77,15 +117,11 @@ namespace AdminApi.Services
             if (user == null)
                 return false;
 
-            string userName = user.Name;
-
+            var userName = user.Name;
             _context.UserAccounts.Remove(user);
             _context.SaveChanges();
 
-            _activityService.AddActivity(
-                "User deleted: " + userName,
-                "Delete");
-
+            _activityService.AddActivity("User deleted: " + userName, "Delete");
             return true;
         }
     }
