@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard | AgriConnect</title><link rel="stylesheet" href="css/style.css">
+</head><body class="app-page">
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="dashboard.html"><span class="brand-icon">✳</span><span>AgriConnect<small>AGRICULTURE NETWORK</small></span></a>
+    <div class="sidebar-label">WORKSPACE</div><nav id="sideNav"></nav>
+    <div class="sidebar-bottom"><div class="user-mini"><div class="avatar" id="userAvatar">A</div><div><strong id="sideUserName">Account</strong><small id="sideUserRole">User</small></div></div><button class="nav-link logout-link" id="logoutButton">↪ <span>Sign out</span></button></div>
+  </aside>
+  <main class="main-area">
+    <header class="topbar"><button class="menu-toggle" id="menuToggle" aria-label="Toggle menu">☰</button><div><p class="eyebrow green">AGRICONNECT WORKSPACE</p><h1 id="pageTitle">Dashboard</h1></div><div class="topbar-right"><span class="status-dot"></span><span id="topRole">Account</span></div></header>
+    <section class="content">
+      <section class="dashboard-hero">
+        <div class="hero-copy"><span class="hero-kicker">THE FUTURE OF FARMING, CONNECTED</span><h2>Good things grow<br><em>when we grow together.</em></h2><p>Tools, people and opportunities for a thriving agriculture community.</p></div>
+        <div class="hero-stamp"><span>✳</span><small>AGRI<br>CONNECT</small></div>
+        <div class="hero-bottomline"><span>GROW&nbsp; · &nbsp;CONNECT&nbsp; · &nbsp;THRIVE</span><span>01 / YOUR WORKSPACE</span></div>
+      </section>
+      <div class="welcome-row"><div><h2 id="welcomeTitle">Welcome back</h2><p class="muted" id="welcomeText">Here is your workspace overview.</p></div><span class="date-chip" id="todayDate"></span></div>
+      <div id="notice" class="notice hidden"></div>
+      <section id="dashboardView">
+        <div class="stat-grid" id="statGrid"></div>
+        <div class="panel-grid">
+          <article class="panel"><div class="panel-heading"><div><p class="eyebrow green">QUICK ACCESS</p><h3>Your workspace</h3></div></div><div class="quick-grid" id="quickLinks"></div></article>
+          <article class="panel tip-panel"><div class="tip-icon">🌿</div><p class="eyebrow green">AGRICCONNECT</p><h3>Better connections.<br>Stronger harvests.</h3><p class="muted">Use the navigation to manage your agriculture activities. Your available tools depend on your account role.</p></article>
+        </div>
+      </section>
+      <section id="resourceView" class="hidden">
+        <div class="panel">
+          <div class="resource-toolbar"><div><p class="eyebrow green" id="resourceEyebrow">MANAGEMENT</p><h2 id="resourceTitle">Records</h2><p class="muted" id="resourceDescription"></p></div><button class="btn btn-primary hidden" id="addButton">＋ Add new</button></div>
+          <div id="resourceFormWrap" class="hidden"></div>
+          <div class="table-wrap"><table><thead id="tableHead"></thead><tbody id="tableBody"></tbody></table></div>
+          <p id="emptyState" class="empty-state hidden">No records were returned by the API.</p>
+        </div>
+      </section>
+    </section>
+    <footer>© <span id="year"></span> AgriConnect · Connecting the agriculture community</footer>
+  </main>
+</div>
+<script src="js/config.js"></script><script src="js/api.js"></script><script src="js/app.js"></script>
+</body></html>
