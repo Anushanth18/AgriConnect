@@ -58,9 +58,8 @@ builder.Services.AddHttpClient<IDeliveryService, DeliveryService>(
     client =>
     {
         client.BaseAddress = new Uri(
-            builder.Configuration["OrderApi:BaseUrl"]!);
+            builder.Configuration["FarmerApi:BaseUrl"]!);
     });
-
 builder.Services.AddScoped<
     ISupplierDashboardService,
     SupplierDashboardService>();
@@ -95,6 +94,16 @@ builder.Services.AddOpenApi(options =>
     });
 });
 
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("Frontend", policy => policy
+        .SetIsOriginAllowed(origin => origin.StartsWith("http://localhost:") || origin.StartsWith("http://127.0.0.1:"))
+        .AllowAnyHeader()
+        .AllowAnyMethod());
+});
+
+builder.Services.AddScoped<Microsoft.AspNetCore.Identity.IPasswordHasher<AgriSupplierApi.Entities.Supplier>, Microsoft.AspNetCore.Identity.PasswordHasher<AgriSupplierApi.Entities.Supplier>>();
+
 var app = builder.Build();
 
 if (app.Environment.IsDevelopment())
@@ -104,6 +113,8 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+app.UseCors("Frontend");
 
 app.UseAuthentication();
 app.UseAuthorization();
