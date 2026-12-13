@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AgriConnect</title><link rel="stylesheet" href="css/style.css">
+</head>
+<body class="auth-page">
+  <main class="auth-layout">
+    <div class="auth-image-wash" aria-hidden="true"></div>
+    <section class="auth-brand">
+      <div class="brand-mark">✳</div><p class="eyebrow">SMART AGRICULTURE PLATFORM</p>
+      <h1>Rooted in growth.<br><span>Connected by purpose.</span></h1>
+      <p class="brand-copy">A better way to grow, trade and work together. Bring the entire agriculture community into one connected space.</p>
+      <div class="brand-pills"><span>01&nbsp; Farmers</span><span>02&nbsp; Suppliers</span><span>03&nbsp; Officers</span><span>04&nbsp; Administrators</span></div>
+      <div class="field-note"><span class="field-note-line"></span><span>GROWING A STRONGER TOMORROW</span></div>
+    </section>
+    <section class="auth-card">
+      <div class="mobile-brand"><span>✳</span> AgriConnect</div>
+      <p class="eyebrow green">YOUR AGRICULTURE NETWORK</p><h2>Welcome back.</h2>
+      <p class="muted">Sign in to continue growing with your community.</p>
+      <form id="loginForm">
+        <label>Action
+          <select id="authMode" class="form-control">
+            <option value="login">Sign in</option>
+            <option value="register">Create account</option>
+          </select>
+        </label>
+        <label>Account type
+          <select id="role" class="form-control">
+            <option value="farmer">Farmer</option>
+            <option value="supplier">Agri Supplier</option>
+            <option value="officer">Agri Officer</option>
+            <option value="admin">Administrator</option>
+          </select>
+        </label>
+        <label id="nameRow" class="hidden">Full name / Business name<input id="fullName" type="text" autocomplete="name" placeholder="Enter name"></label>
+        <label id="credentialLabel">Email address<input id="email" type="email" autocomplete="username" placeholder="you@example.com" required></label>
+        <label>Password<input id="password" type="password" autocomplete="current-password" placeholder="Enter at least 8 characters" required minlength="8"></label>
+        <p id="passwordHelp" class="muted"></p>
+        <button class="btn btn-primary full" type="submit" id="loginButton">Sign in</button>
+        <p id="loginError" class="form-message" role="alert"></p>
+      </form>
+      <p class="auth-foot">Your access is controlled by your assigned account role.</p>
+    </section>
+  </main>
+  <script src="js/config.js"></script><script src="js/auth.js"></script>
+</body></html>

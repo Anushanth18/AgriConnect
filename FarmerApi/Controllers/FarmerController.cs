@@ -1,8 +1,7 @@
 
 using Microsoft.AspNetCore.Mvc;
-using FarmerApi.Data;
-using FarmerApi.Entities;
-using Microsoft.EntityFrameworkCore;
+using FarmerApi.DTOs;
+using FarmerApi.IServices;
 
 namespace FarmerApi.Controllers
 {
@@ -10,29 +9,74 @@ namespace FarmerApi.Controllers
     [ApiController]
     public class FarmerController : ControllerBase
     {
-        private readonly FarmerDbContext _context;
+        private readonly IFarmerService _farmerService;
 
-        public FarmerController(FarmerDbContext context)
+        public FarmerController(IFarmerService farmerService)
         {
-            _context = context;
+            _farmerService = farmerService;
+        }
+
+        // POST: api/Farmer/Register
+        [HttpPost("Register")]
+        public async Task<IActionResult> RegisterFarmer(
+            FarmerRegisterDto farmer)
+        {
+            // Use the same registration logic for both public routes.
+            return await new AuthController(
+                HttpContext.RequestServices.GetRequiredService<FarmerApi.Data.FarmerDbContext>(),
+                HttpContext.RequestServices.GetRequiredService<IConfiguration>()).Register(farmer);
         }
 
         // GET: api/Farmer
         [HttpGet]
         public async Task<IActionResult> GetFarmers()
         {
-            var farmers = await _context.Farmers.ToListAsync();
+            var farmers = await _farmerService.GetAllFarmers();
+
             return Ok(farmers);
         }
 
-        // POST: api/Farmer
-        [HttpPost]
-        public async Task<IActionResult> AddFarmer(Farmer farmer)
+        // GET: api/Farmer/{id}
+        [HttpGet("{id}")]
+        public async Task<IActionResult> GetFarmerById(int id)
         {
-            _context.Farmers.Add(farmer);
-            await _context.SaveChangesAsync();
+            var farmer = await _farmerService.GetFarmerById(id);
+
+            if (farmer == null)
+            {
+                return NotFound("Farmer not found");
+            }
 
             return Ok(farmer);
         }
+        
+        //Dashboard
+        [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Farmer")]
+        [HttpGet("Dashboard/{farmerId}")]
+        public async Task<IActionResult> GetFarmerDashboard(int farmerId)
+        {
+            if (User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value != farmerId.ToString())
+                return Forbid();
+            var result = await _farmerService.GetFarmerDashboard(farmerId);
+
+            if (result == null)
+
+                return NotFound();
+
+            return Ok(result);
+        }
+
+        // PUT: api/Farmer/{id}/profile - Update farmer address and phone number
+        [HttpPut("{id}/profile")]
+        public async Task<IActionResult> UpdateFarmerProfile(int id, FarmerUpdateDto updateDto)
+        {
+            var result = await _farmerService.UpdateFarmerProfile(id, updateDto);
+
+            if (result == null)
+                return NotFound("Farmer not found");
+
+            return Ok(result);
+        }
     }
 }
+

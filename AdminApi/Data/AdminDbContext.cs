@@ -10,5 +10,7 @@ namespace AdminApi.Data
         }
 
         public DbSet<Admin> Admins { get; set; }
+        public DbSet<UserAccount> UserAccounts { get; set; }
+        public DbSet<Activity> Activities { get; set; }
     }
 }
