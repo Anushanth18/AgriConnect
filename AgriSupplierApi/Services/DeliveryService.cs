@@ -1,4 +1,5 @@
 using System.Net.Http.Json;
+using System.Data;
 using AgriSupplierApi.Data;
 using AgriSupplierApi.DTOs.Delivery;
 using AgriSupplierApi.Entities;
@@ -12,6 +13,15 @@ namespace AgriSupplierApi.Services
         private readonly AppDbContext _context;
         private readonly HttpClient _httpClient;
 
+        private static readonly string[] AllowedStatuses =
+        {
+            "Pending",
+            "Processing",
+            "Shipped",
+            "Delivered",
+            "Cancelled"
+        };
+
         public DeliveryService(
             AppDbContext context,
             HttpClient httpClient)
@@ -20,8 +30,7 @@ namespace AgriSupplierApi.Services
             _httpClient = httpClient;
         }
 
-        // GET CONFIRMED FARMER ORDERS
-
+        // Retrieve confirmed orders belonging to the supplier
         private async Task<List<FarmerOrderDto>>
             GetConfirmedOrders(string userId)
         {
@@ -46,93 +55,121 @@ namespace AgriSupplierApi.Services
             }
 
             var confirmedOrders = requests
-                .Where(r =>
+                .Where(order =>
                     string.Equals(
-                        r.Status,
+                        order.Status,
                         "Confirmed",
                         StringComparison.OrdinalIgnoreCase)
-                    && r.SelectedSupplierId == supplier.SupplierId
-                    && r.SelectedQuotationId.HasValue)
+                    && order.SelectedSupplierId == supplier.SupplierId
+                    && order.SelectedQuotationId.HasValue)
                 .ToList();
 
-            var quotations = await _context.Quotations
+            if (confirmedOrders.Count == 0)
+            {
+                return confirmedOrders;
+            }
+
+            var quotationRecords = await _context.Quotations
                 .AsNoTracking()
                 .Where(q => q.UserId == userId)
+                .Select(q => new
+                {
+                    q.QuotationId,
+                    q.RequestId
+                })
                 .ToListAsync();
 
+            var quotationKeys = quotationRecords
+                .Select(q => (q.QuotationId, q.RequestId))
+                .ToHashSet();
+
             return confirmedOrders
-                .Where(r => quotations.Any(q =>
-                    q.QuotationId == r.SelectedQuotationId
-                    && q.RequestId == r.RequestId))
+                .Where(order => quotationKeys.Contains(
+                    (order.SelectedQuotationId!.Value,
+                     order.RequestId)))
                 .ToList();
         }
 
-        // GET MY DELIVERIES
-
+        // Retrieve all deliveries assigned to the supplier
         public async Task<List<DeliveryResponseDto>>
             GetMyDeliveries(string userId)
         {
             var orders = await GetConfirmedOrders(userId);
 
-            var orderIds = orders
-                .Select(o => o.RequestId)
-                .ToList();
-
-            var deliveries = await _context.Deliveries
-                .AsNoTracking()
-                .Where(d => orderIds.Contains(d.OrderId))
-                .ToListAsync();
-
-            var result = new List<DeliveryResponseDto>();
-
-            foreach (var order in orders)
+            if (orders.Count == 0)
             {
-                var delivery = deliveries
-                    .Where(d => d.OrderId == order.RequestId)
-                    .OrderByDescending(d => d.UpdatedAt)
-                    .FirstOrDefault();
-
-                result.Add(MapToDto(order, delivery));
+                return new List<DeliveryResponseDto>();
             }
 
-            return result
-                .OrderByDescending(d => d.UpdatedAt)
+            var orderIds = orders
+                .Select(order => order.RequestId)
+                .Distinct()
+                .ToList();
+
+            var deliveryRecords = await _context.Deliveries
+                .AsNoTracking()
+                .Where(delivery =>
+                    orderIds.Contains(delivery.OrderId))
+                .OrderByDescending(delivery =>
+                    delivery.UpdatedAt)
+                .ToListAsync();
+
+            var deliveryLookup = deliveryRecords
+                .GroupBy(delivery => delivery.OrderId)
+                .ToDictionary(
+                    group => group.Key,
+                    group => group.First());
+
+            return orders
+                .Select(order =>
+                {
+                    deliveryLookup.TryGetValue(
+                        order.RequestId,
+                        out var delivery);
+
+                    return MapToDto(order, delivery);
+                })
+                .OrderByDescending(delivery =>
+                    delivery.UpdatedAt)
                 .ToList();
         }
 
-        // GET SINGLE DELIVERY
-
+        // Retrieve a specific delivery
         public async Task<DeliveryResponseDto?>
             GetDeliveryById(int id, string userId)
         {
-            var deliveries = await GetMyDeliveries(userId);
+            var orders = await GetConfirmedOrders(userId);
 
-            return deliveries.FirstOrDefault(
-                d => d.DeliveryId == id);
+            var order = orders.FirstOrDefault(
+                item => item.RequestId == id);
+
+            if (order == null)
+            {
+                return null;
+            }
+
+            var delivery = await _context.Deliveries
+                .AsNoTracking()
+                .Where(item => item.OrderId == id)
+                .OrderByDescending(item => item.UpdatedAt)
+                .FirstOrDefaultAsync();
+
+            return MapToDto(order, delivery);
         }
 
-        // UPDATE DELIVERY STATUS
-
+        // Update the delivery progress
         public async Task<DeliveryResponseDto?>
             UpdateDeliveryStatus(
                 int id,
                 string status,
                 string userId)
         {
-            var allowedStatuses = new[]
-            {
-                "Pending",
-                "Processing",
-                "Shipped",
-                "Delivered",
-                "Cancelled"
-            };
-
-            var validStatus = allowedStatuses
-                .FirstOrDefault(s => string.Equals(
-                    s,
-                    status,
-                    StringComparison.OrdinalIgnoreCase));
+            var validStatus = AllowedStatuses
+                .FirstOrDefault(item =>
+                    string.Equals(
+                        item,
+                        status,
+                        StringComparison.OrdinalIgnoreCase));
 
             if (validStatus == null)
             {
@@ -140,30 +177,27 @@ namespace AgriSupplierApi.Services
                     "Invalid delivery status.");
             }
 
-            // The API uses the farmer request ID as
-            // the public delivery identifier.
-
             var orders = await GetConfirmedOrders(userId);
 
             var order = orders.FirstOrDefault(
-                o => o.RequestId == id);
+                item => item.RequestId == id);
 
             if (order == null)
+            {
                 return null;
-
-            // Prevent duplicate delivery records during
-            // simultaneous update requests.
+            }
 
             await using var transaction =
                 await _context.Database.BeginTransactionAsync(
-                    System.Data.IsolationLevel.Serializable);
+                    IsolationLevel.Serializable);
 
             var delivery = await _context.Deliveries
-                .Where(d => d.OrderId == order.RequestId)
-                .OrderByDescending(d => d.UpdatedAt)
+                .Where(item => item.OrderId == id)
+                .OrderByDescending(item => item.UpdatedAt)
                 .FirstOrDefaultAsync();
 
-            var currentStatus = delivery?.Status ?? "Pending";
+            string currentStatus =
+                delivery?.Status ?? "Pending";
 
             if (!IsValidTransition(currentStatus, validStatus))
             {
@@ -176,28 +210,22 @@ namespace AgriSupplierApi.Services
             {
                 delivery = new DeliveryRecord
                 {
-                    OrderId = order.RequestId,
-                    Status = validStatus,
-                    UpdatedAt = DateTime.UtcNow
+                    OrderId = order.RequestId
                 };
 
                 _context.Deliveries.Add(delivery);
             }
-            else
-            {
-                delivery.Status = validStatus;
-                delivery.UpdatedAt = DateTime.UtcNow;
-            }
+
+            delivery.Status = validStatus;
+            delivery.UpdatedAt = DateTime.UtcNow;
 
             await _context.SaveChangesAsync();
-
             await transaction.CommitAsync();
 
             return MapToDto(order, delivery);
         }
 
-        // VALIDATE DELIVERY STATUS TRANSITION
-
+        // Validate permitted delivery status changes
         private static bool IsValidTransition(
             string current,
             string next)
@@ -210,25 +238,25 @@ namespace AgriSupplierApi.Services
                 return true;
             }
 
-            return current.ToLowerInvariant() switch
+            switch (current.ToLowerInvariant())
             {
-                "pending" =>
-                    next == "Processing" ||
-                    next == "Cancelled",
+                case "pending":
+                    return next == "Processing"
+                        || next == "Cancelled";
 
-                "processing" =>
-                    next == "Shipped" ||
-                    next == "Cancelled",
+                case "processing":
+                    return next == "Shipped"
+                        || next == "Cancelled";
 
-                "shipped" =>
-                    next == "Delivered",
+                case "shipped":
+                    return next == "Delivered";
 
-                _ => false
-            };
+                default:
+                    return false;
+            }
         }
 
-        // MAP FARMER ORDER TO DELIVERY RESPONSE
-
+        // Convert order and delivery data into a response DTO
         private static DeliveryResponseDto MapToDto(
             FarmerOrderDto order,
             DeliveryRecord? delivery)
@@ -236,37 +264,23 @@ namespace AgriSupplierApi.Services
             return new DeliveryResponseDto
             {
                 DeliveryId = order.RequestId,
-
                 OrderId = order.RequestId,
-
                 FarmerId = order.FarmerId,
-
-                SupplierId =
-                    order.SelectedSupplierId ?? 0,
-
-                QuotationId =
-                    order.SelectedQuotationId ?? 0,
-
+                SupplierId = order.SelectedSupplierId ?? 0,
+                QuotationId = order.SelectedQuotationId ?? 0,
                 ProductName = order.ItemName,
-
                 Quantity = order.RequestedQuantity,
-
                 FarmerName = order.RequesterName,
-
                 DeliveryLocation = order.DeliveryLocation,
-
                 PreferredDeliveryDate =
                     order.PreferredDeliveryDate,
-
                 Status = delivery?.Status ?? "Pending",
-
                 UpdatedAt =
                     delivery?.UpdatedAt ?? order.RequestDate
             };
         }
 
-        // FARMER API RESPONSE MODEL
-
+        // Data received from the Farmer API
         public class FarmerOrderDto
         {
             public int RequestId { get; set; }

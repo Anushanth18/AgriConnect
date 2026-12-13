@@ -17,26 +17,54 @@ namespace AgriSupplierApi.Services
         public async Task<SupplierDashboardDto> GetDashboard(
             string userId)
         {
-            var inventory = _context.Inventories
-                .Where(i => i.UserId == userId);
+            // Retrieve inventory statistics
+            var inventorySummary = await _context.Inventories
+                .AsNoTracking()
+                .Where(item => item.UserId == userId)
+                .GroupBy(item => item.UserId)
+                .Select(group => new
+                {
+                    ProductCount = group.Count(),
 
-            var quotations = _context.Quotations
-                .Where(q => q.UserId == userId);
+                    StockQuantity = group.Sum(
+                        item => (int?)item.Quantity) ?? 0
+                })
+                .FirstOrDefaultAsync();
 
+            // Retrieve quotation statistics
+            var quotationSummary = await _context.Quotations
+                .AsNoTracking()
+                .Where(item => item.UserId == userId)
+                .GroupBy(item => item.UserId)
+                .Select(group => new
+                {
+                    QuotationCount = group.Count(),
+
+                    PendingCount = group.Count(
+                        item => item.Status == "Pending"),
+
+                    AcceptedCount = group.Count(
+                        item => item.Status == "Accepted")
+                })
+                .FirstOrDefaultAsync();
+
+            // Prepare supplier dashboard response
             return new SupplierDashboardDto
             {
-                TotalProducts = await inventory.CountAsync(),
+                TotalProducts =
+                    inventorySummary?.ProductCount ?? 0,
 
-                TotalStock = await inventory
-                    .SumAsync(i => (int?)i.Quantity) ?? 0,
+                TotalStock =
+                    inventorySummary?.StockQuantity ?? 0,
 
-                TotalQuotations = await quotations.CountAsync(),
+                TotalQuotations =
+                    quotationSummary?.QuotationCount ?? 0,
 
-                PendingQuotations = await quotations
-                    .CountAsync(q => q.Status == "Pending"),
+                PendingQuotations =
+                    quotationSummary?.PendingCount ?? 0,
 
-                AcceptedQuotations = await quotations
-                    .CountAsync(q => q.Status == "Accepted")
+                AcceptedQuotations =
+                    quotationSummary?.AcceptedCount ?? 0
             };
         }
     }

@@ -1,3 +1,4 @@
+using System.Net.Http.Json;
 using System.Text.Json;
 using AgriSupplierApi.DTOs.SupplierRequest;
 using AgriSupplierApi.IServices;
@@ -8,11 +9,17 @@ namespace AgriSupplierApi.Services
     {
         private readonly HttpClient _httpClient;
 
+        private static readonly JsonSerializerOptions JsonOptions = new()
+        {
+            PropertyNameCaseInsensitive = true
+        };
+
         public SupplierRequestService(HttpClient httpClient)
         {
             _httpClient = httpClient;
         }
 
+        // Retrieve approved requests from the Farmer API
         public async Task<List<SupplierRequestResponseDto>> GetAllRequests()
         {
             using var response = await _httpClient.GetAsync(
@@ -20,133 +27,83 @@ namespace AgriSupplierApi.Services
 
             response.EnsureSuccessStatusCode();
 
-            using var document = JsonDocument.Parse(
-                await response.Content.ReadAsStreamAsync());
+            var requests = await response.Content
+                .ReadFromJsonAsync<List<FarmerRequestData>>(
+                    JsonOptions);
 
-            var result = new List<SupplierRequestResponseDto>();
-
-            foreach (var item in document.RootElement.EnumerateArray())
+            if (requests == null)
             {
-                var status = GetString(item, "status", "Status");
-
-                // Only show approved farmer requests
-                if (!string.Equals(
-                    status,
-                    "Approved",
-                    StringComparison.OrdinalIgnoreCase))
-                {
-                    continue;
-                }
-
-                var productName = GetString(
-                    item, "itemName", "ItemName");
-
-                var cropId = GetInt(item, "cropId", "CropId");
-
-                if (string.IsNullOrWhiteSpace(productName))
-                {
-                    productName = $"Unspecified item (Crop ID: {cropId})";
-                }
-
-                var location = GetString(
-                    item, "deliveryLocation", "DeliveryLocation");
-
-                var preferredDate = GetString(
-                    item, "preferredDeliveryDate", "PreferredDeliveryDate");
-
-                result.Add(new SupplierRequestResponseDto
-                {
-                    RequestId = GetInt(
-                        item, "requestId", "RequestId"),
-
-                    ProductName = productName,
-
-                    Quantity = Convert.ToInt32(GetDecimal(
-                        item, "requestedQuantity", "RequestedQuantity")),
-
-                    Description =
-                        $"Location: {location}. Preferred date: {preferredDate}",
-
-                    FarmerName = GetString(
-                        item, "requesterName", "RequesterName"),
-
-                    RequestedAt = GetDate(
-                        item, "requestDate", "RequestDate"),
-
-                    Status = status
-                });
+                return new List<SupplierRequestResponseDto>();
             }
 
-            return result
-                .OrderByDescending(r => r.RequestedAt)
+            return requests
+                .Where(request => string.Equals(
+                    request.Status,
+                    "Approved",
+                    StringComparison.OrdinalIgnoreCase))
+                .Select(MapToResponse)
+                .OrderByDescending(request => request.RequestedAt)
                 .ToList();
         }
 
-        private static int GetInt(
-            JsonElement element,
-            params string[] names)
+        // Convert farmer request data into supplier response
+        private static SupplierRequestResponseDto MapToResponse(
+            FarmerRequestData request)
         {
-            foreach (var name in names)
+            string productName = request.ItemName ?? "";
+
+            if (string.IsNullOrWhiteSpace(productName))
             {
-                if (element.TryGetProperty(name, out var value) &&
-                    value.ValueKind == JsonValueKind.Number &&
-                    value.TryGetInt32(out var result))
-                {
-                    return result;
-                }
+                productName =
+                    $"Unspecified item (Crop ID: {request.CropId})";
             }
 
-            return 0;
+            string location = request.DeliveryLocation ?? "";
+
+            string preferredDate =
+                request.PreferredDeliveryDate ?? "";
+
+            return new SupplierRequestResponseDto
+            {
+                RequestId = request.RequestId,
+
+                ProductName = productName,
+
+                Quantity = Convert.ToInt32(
+                    request.RequestedQuantity),
+
+                Description =
+                    $"Location: {location}. Preferred date: {preferredDate}",
+
+                FarmerName = request.RequesterName ?? "",
+
+                RequestedAt = request.RequestDate
+                    ?? DateTime.MinValue,
+
+                Status = request.Status ?? ""
+            };
         }
 
-        private static decimal GetDecimal(
-            JsonElement element,
-            params string[] names)
+        // Farmer API response model
+        private sealed class FarmerRequestData
         {
-            foreach (var name in names)
-            {
-                if (element.TryGetProperty(name, out var value) &&
-                    value.ValueKind == JsonValueKind.Number &&
-                    value.TryGetDecimal(out var result))
-                {
-                    return result;
-                }
-            }
+            public int RequestId { get; set; }
 
-            return 0;
-        }
+            public int CropId { get; set; }
 
-        private static string GetString(
-            JsonElement element,
-            params string[] names)
-        {
-            foreach (var name in names)
-            {
-                if (element.TryGetProperty(name, out var value) &&
-                    value.ValueKind == JsonValueKind.String)
-                {
-                    return value.GetString() ?? "";
-                }
-            }
+            public string? ItemName { get; set; }
 
-            return "";
-        }
+            public decimal RequestedQuantity { get; set; }
 
-        private static DateTime GetDate(
-            JsonElement element,
-            params string[] names)
-        {
-            foreach (var name in names)
-            {
-                if (element.TryGetProperty(name, out var value) &&
-                    value.ValueKind == JsonValueKind.String &&
-                    value.TryGetDateTime(out var result))
-                {
-                    return result;
-                }
-            }
+            public string? DeliveryLocation { get; set; }
 
-            return DateTime.MinValue;
+            public string? PreferredDeliveryDate { get; set; }
+
+            public string? RequesterName { get; set; }
+
+            public DateTime? RequestDate { get; set; }
+
+            public string? Status { get; set; }
         }
     }
 }
