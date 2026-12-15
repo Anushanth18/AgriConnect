@@ -11,6 +11,8 @@ using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.WebHost.UseUrls("http://localhost:5100");
+
 builder.Services.AddControllers();
 builder.Services.AddHttpClient();
 
