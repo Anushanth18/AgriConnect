@@ -1,0 +1,47 @@
+@baseUrl = http://localhost:5000
+@email = officer@example.com
+@password = Password123!
+
+### Register officer
+POST {{baseUrl}}/api/Auth/register
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}",
+  "fullName": "Test Officer",
+  "phoneNumber": "1234567890"
+}
+
+### Login officer
+POST {{baseUrl}}/api/Auth/login
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+### Get officer dashboard
+GET {{baseUrl}}/api/Officer/dashboard
+Authorization: Bearer {{token}}
+
+### Get verifications
+GET {{baseUrl}}/api/Officer/verifications
+Authorization: Bearer {{token}}
+
+### Get compliance records
+GET {{baseUrl}}/api/Officer/compliance
+Authorization: Bearer {{token}}
+
+### Get recommendations
+GET {{baseUrl}}/api/Officer/recommendations
+Authorization: Bearer {{token}}
+
+### Get verification records
+GET {{baseUrl}}/api/Officer/verification-records
+Authorization: Bearer {{token}}
+
+### Get supply workflow reviews
+GET {{baseUrl}}/api/Officer/supply-workflow-reviews
+Authorization: Bearer {{token}}
